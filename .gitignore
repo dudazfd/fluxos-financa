@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+*.db
+
+# Node
+node_modules/
+dist/
+*.log
+
+# Ambiente (o frontend/.env.demo pode ir para o Git: não tem segredo)
+.env
+.env.local
+.env.*.local
+
+# Editores
+.vscode/
+.idea/
+.DS_Store
