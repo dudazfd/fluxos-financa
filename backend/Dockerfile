@@ -1,0 +1,11 @@
+FROM python:3.12-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt "psycopg[binary]>=3.2"
+COPY app ./app
+RUN useradd --system --no-create-home fluxo
+USER fluxo
+EXPOSE 8000
+# Gera os dados fictícios na primeira subida (não faz nada se o banco já tiver dados).
+CMD ["sh", "-c", "python -m app.exemplo && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
