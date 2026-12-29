@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api, type Dashboard, type Periodo, type ResumoMes } from '../api'
 import { Alerta, CartaoGrafico, Carregando, Cabecalho, Vazio } from '../componentes/comuns'
 import { GastosPorCategoria, GraficoReceitasDespesas, GraficoRitmo, Legenda } from '../componentes/graficos'
@@ -57,8 +58,11 @@ function Indicadores({ d }: { d: Dashboard }) {
 }
 
 /** Frase-resumo do ritmo: compara o gasto acumulado até hoje com o mesmo ponto do período anterior. */
+const semGastos = (d: Dashboard) =>
+  (d.despesas_acumuladas.at(-1) ?? 0) === 0 && (d.despesas_acumuladas_anterior.at(-1) ?? 0) === 0
+
 function resumoRitmo(d: Dashboard, diasPassados: number): string | null {
-  if (diasPassados === 0) return null
+  if (diasPassados === 0 || semGastos(d)) return null
   const i = diasPassados - 1
   const atual = d.despesas_acumuladas[i]
   const ant = d.despesas_acumuladas_anterior[Math.min(i, d.despesas_acumuladas_anterior.length - 1)]
@@ -119,6 +123,11 @@ export default function Painel() {
 
       {d && (
         <div className={atualizado ? '' : 'recarregando'} aria-busy={carregando}>
+          {d.totais.receitas === 0 && d.totais.despesas === 0 && (
+            <div className="aviso" role="note">
+              Nenhum lançamento neste período. <Link to="/transacoes">Lançar uma transação</Link>
+            </div>
+          )}
           <Indicadores d={d} />
 
           <div className="grade-painel">
@@ -128,7 +137,9 @@ export default function Painel() {
                 legenda={<Legenda itens={[{ nome: 'Receitas', cor: CORES.serie1 }, { nome: 'Despesas', cor: CORES.serie2 }]} />}
                 tabela={<TabelaDias d={d} />}
               >
-                <GraficoReceitasDespesas dados={d.serie.map((p) => ({ rotulo: rotuloDiaSemana(p.data), receitas: p.receitas, despesas: p.despesas }))} />
+                {d.totais.receitas === 0 && d.totais.despesas === 0 ? <Vazio>Nenhum lançamento nesta semana.</Vazio> : (
+                  <GraficoReceitasDespesas dados={d.serie.map((p) => ({ rotulo: rotuloDiaSemana(p.data), receitas: p.receitas, despesas: p.despesas }))} />
+                )}
               </CartaoGrafico>
             ) : (
               <CartaoGrafico
@@ -137,7 +148,9 @@ export default function Painel() {
                 legenda={<Legenda itens={[{ nome: 'Este mês', cor: CORES.serie1 }, { nome: 'Mês anterior', cor: CORES.anterior, tracejado: true }]} />}
                 tabela={<TabelaRitmo d={d} />}
               >
-                <GraficoRitmo atual={d.despesas_acumuladas} anterior={d.despesas_acumuladas_anterior} diasPassados={diasPassados} />
+                {semGastos(d) ? <Vazio>Sem despesas neste mês nem no anterior.</Vazio> : (
+                  <GraficoRitmo atual={d.despesas_acumuladas} anterior={d.despesas_acumuladas_anterior} diasPassados={diasPassados} />
+                )}
               </CartaoGrafico>
             )}
 
@@ -152,7 +165,9 @@ export default function Painel() {
                 legenda={<Legenda itens={[{ nome: 'Receitas', cor: CORES.serie1 }, { nome: 'Despesas', cor: CORES.serie2 }]} />}
                 tabela={<TabelaMeses resumo={resumo} />}
               >
-                <GraficoReceitasDespesas dados={resumo.map((m) => ({ rotulo: rotuloMesCurto(m.inicio), receitas: m.receitas, despesas: m.despesas }))} />
+                {resumo.every((m) => m.receitas === 0 && m.despesas === 0) ? <Vazio>Ainda não há lançamentos nos últimos 6 meses.</Vazio> : (
+                  <GraficoReceitasDespesas dados={resumo.map((m) => ({ rotulo: rotuloMesCurto(m.inicio), receitas: m.receitas, despesas: m.despesas }))} />
+                )}
               </CartaoGrafico>
             )}
 

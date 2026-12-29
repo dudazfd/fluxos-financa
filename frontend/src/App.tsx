@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useSyncExternalStore } from 'react'
 import { HashRouter, NavLink, Outlet, Route, Routes } from 'react-router'
 import { MODO_DEMO } from './api'
-import { restaurarDemo } from './api/demo'
+import { assinarDados, origemDados } from './api/demo'
 import { Categorias } from './paginas/Categorias'
+import { MeusDados } from './paginas/MeusDados'
 import { Transacoes } from './paginas/Transacoes'
 import { Carregando } from './componentes/comuns'
 
@@ -20,6 +21,7 @@ function Logo() {
 }
 
 function Layout() {
+  const origem = useSyncExternalStore(assinarDados, origemDados)
   return (
     <div className="app">
       <aside className="lateral">
@@ -28,13 +30,14 @@ function Layout() {
           <NavLink to="/" end className="nav-link">Painel</NavLink>
           <NavLink to="/transacoes" className="nav-link">Transações</NavLink>
           <NavLink to="/categorias" className="nav-link">Categorias</NavLink>
+          {MODO_DEMO && <NavLink to="/meus-dados" className="nav-link">Meus dados</NavLink>}
         </nav>
         {MODO_DEMO && (
           <div className="demo-aviso">
-            <span className="selo">Modo demonstração</span>
-            <p>Dados fictícios salvos só no seu navegador.</p>
-            <button type="button" className="botao botao-fantasma botao-pequeno"
-              onClick={() => { restaurarDemo(); window.location.reload() }}>Restaurar dados</button>
+            <span className="selo">{origem === 'ficticio' ? 'Dados fictícios' : 'Salvo neste navegador'}</span>
+            <p>{origem === 'ficticio'
+              ? 'Explore à vontade. Para usar com as suas finanças, vá em Meus dados.'
+              : 'Exporte um backup de vez em quando em Meus dados.'}</p>
           </div>
         )}
       </aside>
@@ -50,6 +53,7 @@ export function Rotas() {
         <Route index element={<Painel />} />
         <Route path="transacoes" element={<Transacoes />} />
         <Route path="categorias" element={<Categorias />} />
+        {MODO_DEMO && <Route path="meus-dados" element={<MeusDados />} />}
         <Route path="*" element={<p>Página não encontrada.</p>} />
       </Route>
     </Routes>

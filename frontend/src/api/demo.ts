@@ -12,6 +12,9 @@ interface Estado {
   categorias: Categoria[]
   transacoes: Omit<Transacao, 'tipo'>[]
   proximoId: number
+  /** 'ficticio' = dados de exemplo; 'proprio' = a pessoa começou do zero ou importou um backup. */
+  origem?: 'ficticio' | 'proprio'
+  ultimoBackup?: string | null
 }
 
 const CHAVE = 'fluxo:demo:v1'
@@ -82,7 +85,7 @@ export function gerarDados(diaDeHoje: string, semente = 42): Estado {
   }
   transacoes.sort((a, b) => a.data.localeCompare(b.data))
   transacoes.forEach((t, i) => (t.id = i + 1))
-  return { categorias, transacoes, proximoId: transacoes.length + 1 }
+  return { categorias, transacoes, proximoId: transacoes.length + 1, origem: 'ficticio', ultimoBackup: null }
 }
 
 function carregar(): Estado {
@@ -97,7 +100,18 @@ function carregar(): Estado {
 
 let estado = carregar()
 
+// Quem quiser ser avisado quando os dados mudarem (ex.: a barra lateral).
+const ouvintes = new Set<() => void>()
+export function assinarDados(ouvinte: () => void) {
+  ouvintes.add(ouvinte)
+  return () => {
+    ouvintes.delete(ouvinte)
+  }
+}
+export const origemDados = () => estado.origem ?? 'ficticio'
+
 function salvar() {
+  ouvintes.forEach((o) => o())
   try {
     localStorage.setItem(CHAVE, JSON.stringify(estado))
   } catch {
@@ -108,6 +122,90 @@ function salvar() {
 export function restaurarDemo(diaDeHoje = hoje()) {
   estado = gerarDados(diaDeHoje)
   salvar()
+}
+
+// ---------------------------------------------------------------- meus dados
+
+export interface InfoDados {
+  origem: 'ficticio' | 'proprio'
+  transacoes: number
+  categorias: number
+  ultimoBackup: string | null
+}
+
+export function infoDados(): InfoDados {
+  return {
+    origem: estado.origem ?? 'ficticio',
+    transacoes: estado.transacoes.length,
+    categorias: estado.categorias.length,
+    ultimoBackup: estado.ultimoBackup ?? null,
+  }
+}
+
+/** Apaga as transações (fictícias ou não) e mantém as categorias e os orçamentos. */
+export function comecarDoZero() {
+  estado = { ...estado, transacoes: [], origem: 'proprio', ultimoBackup: null }
+  salvar()
+}
+
+const FORMATO_BACKUP = 'fluxo-backup'
+
+/** Gera o conteúdo do arquivo de backup (JSON) e registra a data do backup. */
+export function exportarBackup(agora = new Date()): string {
+  estado.ultimoBackup = agora.toISOString()
+  salvar()
+  return JSON.stringify({
+    formato: FORMATO_BACKUP,
+    versao: 1,
+    exportado_em: estado.ultimoBackup,
+    categorias: estado.categorias,
+    transacoes: estado.transacoes,
+  }, null, 2)
+}
+
+const ehObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+
+/** Valida o arquivo inteiro antes de trocar qualquer dado. Erro = nada muda. */
+export function importarBackup(texto: string): { categorias: number; transacoes: number } {
+  let dados: unknown
+  try {
+    dados = JSON.parse(texto)
+  } catch {
+    throw erro(422, 'O arquivo não é um JSON válido.')
+  }
+  if (!ehObjeto(dados) || dados.formato !== FORMATO_BACKUP || dados.versao !== 1) {
+    throw erro(422, 'Este arquivo não é um backup do Fluxo.')
+  }
+  const { categorias, transacoes } = dados
+  if (!Array.isArray(categorias) || !Array.isArray(transacoes)) {
+    throw erro(422, 'O backup está incompleto: faltam categorias ou transações.')
+  }
+  const ids = new Set<number>()
+  categorias.forEach((c, i) => {
+    if (!ehObjeto(c) || typeof c.id !== 'number' || typeof c.nome !== 'string' || !c.nome.trim()
+      || (c.tipo !== 'RECEITA' && c.tipo !== 'DESPESA')
+      || !(c.orcamento_mensal === null || (typeof c.orcamento_mensal === 'number' && c.orcamento_mensal >= 0))) {
+      throw erro(422, `Categoria ${i + 1} do backup está inválida.`)
+    }
+    ids.add(c.id)
+  })
+  transacoes.forEach((t, i) => {
+    if (!ehObjeto(t) || typeof t.id !== 'number' || typeof t.descricao !== 'string'
+      || typeof t.valor !== 'number' || !(t.valor > 0) || typeof t.data !== 'string'
+      || !/^\d{4}-\d{2}-\d{2}$/.test(t.data) || typeof t.categoria_id !== 'number' || !ids.has(t.categoria_id)) {
+      throw erro(422, `Transação ${i + 1} do backup está inválida.`)
+    }
+  })
+  const cats = categorias as Categoria[]
+  const trans = (transacoes as Estado['transacoes']).map((t) => ({
+    id: t.id, descricao: t.descricao, valor: t.valor, data: t.data, categoria_id: t.categoria_id,
+  }))
+  const maiorId = Math.max(0, ...cats.map((c) => c.id), ...trans.map((t) => t.id))
+  estado = { categorias: cats.map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, orcamento_mensal: c.orcamento_mensal })),
+    transacoes: trans, proximoId: maiorId + 1, origem: 'proprio',
+    ultimoBackup: typeof dados.exportado_em === 'string' ? dados.exportado_em : null }
+  salvar()
+  return { categorias: cats.length, transacoes: trans.length }
 }
 
 const responder = <T,>(v: T) =>

@@ -294,3 +294,15 @@ input[aria-invalid='true'] { border-color: var(--vermelho); }
   .demo-aviso { grid-template-columns: 1fr auto; }
   .demo-aviso p { display: none; }
 }
+
+/* Meus dados */
+.sucesso { background: color-mix(in srgb, var(--verde) 10%, var(--superficie)); border: 1px solid color-mix(in srgb, var(--verde) 40%, transparent); border-radius: var(--raio); padding: 0.8rem 1rem; margin-bottom: 1rem; }
+.aviso { display: flex; gap: 0.6rem; align-items: center; background: color-mix(in srgb, #fbb315 8%, var(--superficie)); border: 1px solid color-mix(in srgb, #fbb315 35%, transparent); border-radius: var(--raio); padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
+.aviso b { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fbb315; color: #0d0d12; font-size: 0.7rem; flex: none; }
+.situacao-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; }
+.situacao-dados div { display: grid; gap: 0.2rem; }
+.situacao-dados span { color: var(--texto-2); font-size: 0.85rem; }
+.grade-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem; }
+.acao { display: flex; flex-direction: column; margin: 0; }
+.acao p { color: var(--texto-2); font-size: 0.9rem; margin: 0 0 1rem; flex: 1; }
+.acao .botao { align-self: flex-start; }

@@ -60,3 +60,34 @@ describe('telas', () => {
     expect(valor.closest('tr')).toHaveTextContent('Lazer')
   })
 })
+
+describe('meus dados', () => {
+  beforeEach(() => restaurarDemo())
+
+  it('começa do zero, o painel avisa que não há lançamentos e importa um backup', async () => {
+    const usuario = userEvent.setup()
+    window.confirm = () => true
+    abrir('/meus-dados')
+    expect(screen.getByText('Fictícios (exemplo)')).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Começar do zero' }))
+    expect(screen.getByRole('status')).toHaveTextContent('as transações foram apagadas')
+    const situacao = screen.getByRole('region', { name: 'Situação dos dados' })
+    expect(within(situacao).getByText('Seus')).toBeInTheDocument()
+    expect(within(situacao).getByText('0')).toBeInTheDocument()
+    expect(screen.getByText('Salvo neste navegador')).toBeInTheDocument() // barra lateral atualiza na hora
+
+    const backup = JSON.stringify({ formato: 'fluxo-backup', versao: 1, exportado_em: '2026-12-20T12:00:00Z',
+      categorias: [{ id: 1, nome: 'Salário', tipo: 'RECEITA', orcamento_mensal: null }],
+      transacoes: [{ id: 1, descricao: 'Salário', valor: 3000, data: '2026-12-05', categoria_id: 1 }] })
+    await usuario.upload(screen.getByTestId('arquivo-backup'), new File([backup], 'backup.json', { type: 'application/json' }))
+    expect(await screen.findByText('Backup importado: 1 transações e 1 categorias.')).toBeInTheDocument()
+  })
+
+  it('mostra erro claro para um arquivo que não é backup', async () => {
+    const usuario = userEvent.setup()
+    window.confirm = () => true
+    abrir('/meus-dados')
+    await usuario.upload(screen.getByTestId('arquivo-backup'), new File(['{"a":1}'], 'x.json', { type: 'application/json' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este arquivo não é um backup do Fluxo.')
+  })
+})
