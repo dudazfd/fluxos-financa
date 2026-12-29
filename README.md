@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/React-TypeScript-0D0D12?style=flat-square&logo=react&logoColor=8B5CF6" alt="React">
   <img src="https://img.shields.io/badge/Recharts-0D0D12?style=flat-square&logo=chartdotjs&logoColor=8B5CF6" alt="Recharts">
   <img src="https://img.shields.io/badge/PostgreSQL-0D0D12?style=flat-square&logo=postgresql&logoColor=8B5CF6" alt="PostgreSQL">
-  <img src="https://img.shields.io/badge/testes-33-0D0D12?style=flat-square&logo=pytest&logoColor=8B5CF6" alt="33 testes">
+  <img src="https://img.shields.io/badge/testes-41-0D0D12?style=flat-square&logo=pytest&logoColor=8B5CF6" alt="41 testes">
 </p>
 
 <p align="center">
@@ -45,6 +45,12 @@ O Fluxo registra receitas e despesas e transforma tudo em dashboards que respond
 - Transações com filtros por mês, tipo, categoria e busca, além de criar, editar e excluir
 - Categorias de receita e despesa com **orçamento mensal**; na visão semanal, o orçamento é convertido (mensal × 12 ÷ 52)
 
+**Use no dia a dia, direto pelo link**
+- Na página **Meus dados**, **comece do zero** para lançar as suas finanças de verdade, mantendo as categorias e os orçamentos
+- **Exporte e importe backups** em JSON para trocar de computador ou se proteger caso os dados do navegador sejam limpos
+- Os dados ficam **só no seu navegador**: nada é enviado para a internet
+- O app avisa quando faz mais de 7 dias desde o último backup
+
 | Visão semanal | Ritmo de gastos (com dica ao passar o mouse) | No celular |
 |---|---|---|
 | <img src="docs/img/painel-semanal.png" width="360" alt="Painel semanal"> | <img src="docs/img/ritmo-de-gastos.png" width="360" alt="Ritmo de gastos"> | <img src="docs/img/celular.png" width="150" alt="Versão para celular"> |
@@ -72,7 +78,7 @@ flowchart LR
 | Dados | SQLAlchemy 2 + PostgreSQL (SQLite em desenvolvimento) | Agregações em SQL (`GROUP BY`), sem trazer milhares de linhas para a memória |
 | Interface | React 19 + TypeScript + Vite | Componentes tipados com os mesmos contratos dos esquemas da API |
 | Gráficos | Recharts + barras em HTML | Gráficos interativos; as barras por categoria em HTML ficam mais acessíveis |
-| Testes | pytest (13) + Vitest e Testing Library (20) | Regras, endpoints e telas testados nos dois lados |
+| Testes | pytest (13) + Vitest e Testing Library (28) | Regras, endpoints e telas testados nos dois lados |
 | Entrega | Docker Compose + GitHub Actions + GitHub Pages | Sistema completo com um comando e demonstração pública |
 
 **Decisões técnicas**
@@ -86,6 +92,7 @@ flowchart LR
   - **tabela com os dados de cada gráfico** ("Ver dados em tabela").
 - **Carregamento sob demanda:** a biblioteca de gráficos só é baixada quando o painel abre (a primeira carga caiu de 724 kB para 277 kB).
 - **Uma interface, duas fontes de dados:** as telas dependem só do contrato `Api`, o que permitiu publicar a demonstração sem servidor.
+- **Backup seguro:** o arquivo importado é validado por inteiro antes de qualquer mudança; se algo estiver errado, nenhum dado é alterado.
 
 ## 📁 Estrutura
 
@@ -106,7 +113,7 @@ fluxo-financas/
 │       ├── api/           # contrato, cliente HTTP e demonstração
 │       ├── dominio/       # datas, agregações, formatação e cores
 │       ├── componentes/   # gráficos e componentes comuns
-│       └── paginas/       # Painel, Transações, Categorias
+│       └── paginas/       # Painel, Transações, Categorias, Meus dados
 └── docker-compose.yml
 ```
 
